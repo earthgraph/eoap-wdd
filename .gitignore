@@ -1,0 +1,5 @@
+# Nested EOAP repo hygiene
+._*
+.DS_Store
+*.swp
+.AppleDouble

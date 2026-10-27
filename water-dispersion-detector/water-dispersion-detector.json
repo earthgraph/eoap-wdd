@@ -1,0 +1,121 @@
+{
+  "processDescription": {
+    "processID": "water-dispersion-detector",
+    "version": "0.0.4",
+    "title": "Water Dispersion Detector",
+    "description": "Unsupervised water-network leak screening from Sentinel-2 / Landsat NDVI+LST (wetness index), residuals, PCA, DestinE ERA5-Land precip, and network corridor scoring. Slim GDA surface (0.0.4): start_date, stop_date, bbox, lines; other knobs in params.yaml.",
+    "keywords": [
+      "water",
+      "leak",
+      "NDVI",
+      "LST",
+      "Sentinel-2",
+      "Landsat",
+      "ERA5",
+      "DestinE"
+    ],
+    "metadata": [
+      {
+        "title": "GDA APP process setup",
+        "href": "https://app-gda.esa.int/process-setup"
+      },
+      {
+        "title": "EO Application Package resources (eoap.github.io)",
+        "href": "https://eoap.github.io"
+      },
+      {
+        "title": "APEx EOAP writer guide",
+        "href": "https://esa-apex.github.io/apex_documentation/guides/eoap_writer_guide.html"
+      }
+    ],
+    "inputs": {
+      "start_date": {
+        "title": "Optical series start",
+        "description": "Start of Sentinel/Landsat STAC window (YYYY-MM-DD). Maps to recovery.start_date only \u2014 not the ERA5 year window.",
+        "minOccurs": 1,
+        "maxOccurs": 1,
+        "schema": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "stop_date": {
+        "title": "Optical series stop",
+        "description": "End of Sentinel/Landsat STAC window (YYYY-MM-DD). Maps to recovery.stop_date only.",
+        "minOccurs": 1,
+        "maxOccurs": 1,
+        "schema": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "bbox": {
+        "title": "AOI bbox",
+        "description": "WGS84 envelope as W,S,E,N (comma-separated). Converted to a rectangle ROI polygon for STAC/ERA5/line clip.",
+        "minOccurs": 1,
+        "maxOccurs": 1,
+        "schema": {
+          "type": "string",
+          "pattern": "^-?[0-9]+(\\.[0-9]+)?,-?[0-9]+(\\.[0-9]+)?,-?[0-9]+(\\.[0-9]+)?,-?[0-9]+(\\.[0-9]+)?$"
+        }
+      },
+      "lines": {
+        "title": "Network lines GeoJSON",
+        "description": "Utility LineString/MultiLineString (or FeatureCollection) as a GeoJSON string. Maps to paths.network_lines; network_mode=lines. buffer_m stays in params.yaml.",
+        "minOccurs": 1,
+        "maxOccurs": 1,
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "outputs": {
+      "segments": {
+        "title": "Segment scores",
+        "description": "Network tracts with leak scores (GeoPackage path / reference).",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "fused_score": {
+        "title": "Fused score raster",
+        "description": "Pixel fused score GeoTIFF path / reference.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "figures_dir": {
+        "title": "Diagnostic figures directory",
+        "description": "PNG plots plus companion CSVs when plots.save_csv is true.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "resolved_params": {
+        "title": "Resolved params dump",
+        "description": "YAML snapshot of effective parameters for the job.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "run_manifest": {
+        "title": "Run manifest",
+        "description": "Decodable run_id payload + audit fields for this execution.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "jobControlOptions": [
+      "async-execute"
+    ],
+    "outputTransmission": [
+      "reference"
+    ],
+    "owner": "EarthGraph"
+  },
+  "executionUnit": {
+    "type": "application/cwl+yaml",
+    "href": "water-dispersion-detector.cwl"
+  }
+}
