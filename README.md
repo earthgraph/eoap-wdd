@@ -1,8 +1,9 @@
 # EOAP publish slice (nested repo)
 
-This directory is a **separate git repository**. The science monorepo **ignores**
-everything here except this README, so the nested `.git` cannot collide with
-`water-dispersion-hunt` / `water-dispersion-detector`.
+This directory is a **separate git repository**. The science monorepo **ignores
+the entire `eoap-publish/` tree** (including this file) so the nested `.git`
+never becomes a submodule/gitlink of `water-dispersion-hunt`. Workflow notes
+for operators also live in `service/MEEO.md` in the parent checkout.
 
 Layout mirrors multi-package EOAP repos such as
 [virgil-ops/eoap](https://github.com/virgil-ops/eoap) and
