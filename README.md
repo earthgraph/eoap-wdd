@@ -42,12 +42,16 @@ blank init (keep the nested `.git` only — never `git submodule add` from paren
 # optional: WDD_PUBLIC_IMAGE=docker.io/<org>/wdd-sandbox:0.0.4 ./scripts/sync_eoap_publish.sh
 
 cd eoap-publish
-git add water-dispersion-detector
-git commit -m "Update water-dispersion-detector EOAP"
+git add wdd
+git commit -m "Update wdd EOAP"
 git push
 # Pin deploy href to the commit SHA (not floating main), e.g.:
-# https://raw.githubusercontent.com/<org>/<eoap-repo>/<SHA>/water-dispersion-detector/water-dispersion-detector.cwl
+# https://raw.githubusercontent.com/<org>/<eoap-repo>/<SHA>/wdd/wdd.cwl
 ```
+
+Package dir / file stem: **`wdd/`** → `wdd.cwl` + `wdd.json`
+(`processID` inside the JSON remains `water-dispersion-detector`).
+
 
 Authoritative editable sources remain `service/process.json` +
 `service/app-package.cwl` in the science repo.

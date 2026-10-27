@@ -116,6 +116,6 @@
   },
   "executionUnit": {
     "type": "application/cwl+yaml",
-    "href": "water-dispersion-detector.cwl"
+    "href": "wdd.cwl"
   }
 }
