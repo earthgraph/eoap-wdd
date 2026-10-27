@@ -93,11 +93,11 @@ $graph:
     start_date:
       type: string
       inputBinding:
-        prefix: --start-date
+        prefix: --start_date
     stop_date:
       type: string
       inputBinding:
-        prefix: --stop-date
+        prefix: --stop_date
     bbox:
       type: string
       inputBinding:
