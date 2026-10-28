@@ -116,6 +116,6 @@
   },
   "executionUnit": {
     "type": "application/cwl+yaml",
-    "href": "wdd.cwl"
+    "href": "https://raw.githubusercontent.com/earthgraph/eoap/main/wdd/wdd.cwl"
   }
 }
