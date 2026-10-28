@@ -78,8 +78,8 @@ $graph:
   doc: Invokes service/process.py --gda-execute (ProcessorAPI-style bridge).
   requirements:
     DockerRequirement:
-      # Bake-in publish image (linux/amd64). Rewrite to $REGISTRY_HOST/wdd:0.0.5 at sync.
-      dockerPull: wdd:0.0.5
+      # Bake-in publish image (linux/amd64) on static private registry.
+      dockerPull: preg.earthgraph.eu/wdd:0.0.5
     NetworkAccess:
       networkAccess: true
     ResourceRequirement:
