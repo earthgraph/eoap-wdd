@@ -1,9 +1,9 @@
 {
   "processDescription": {
     "processID": "water-dispersion-detector",
-    "version": "0.0.6",
+    "version": "0.0.7",
     "title": "Water Dispersion Detector",
-    "description": "Unsupervised water-network leak screening from Sentinel-2 / Landsat NDVI+LST (wetness index), residuals, PCA, DestinE ERA5-Land precip, and network corridor scoring. Slim GDA surface (0.0.6): start_date, stop_date, bbox, lines; other knobs in params.yaml.",
+    "description": "Unsupervised water-network leak screening from Sentinel-2 / Landsat NDVI+LST (wetness index), residuals, PCA, DestinE ERA5-Land precip, and network corridor scoring. Slim GDA surface (0.0.7): start_date, stop_date, bbox, lines; other knobs in params.yaml.",
     "keywords": [
       "water",
       "leak",

@@ -1,5 +1,5 @@
 #!/usr/bin/env cwl-runner
-# Water Dispersion Detector — APEx / EOAP application package (0.0.6)
+# Water Dispersion Detector — APEx / EOAP application package (0.0.7)
 #
 # Slim GDA surface: start_date, stop_date, bbox (W,S,E,N), lines (GeoJSON string).
 # Other knobs live in config/params.yaml.
@@ -17,7 +17,7 @@
 cwlVersion: v1.2
 $namespaces:
   s: https://schema.org/
-s:softwareVersion: 0.0.6
+s:softwareVersion: 0.0.7
 
 $graph:
 - class: Workflow
@@ -79,7 +79,7 @@ $graph:
   requirements:
     DockerRequirement:
       # Bake-in publish image (linux/amd64) on static private registry.
-      dockerPull: preg.earthgraph.eu/wdd:0.0.6
+      dockerPull: preg.earthgraph.eu/wdd:0.0.7
     NetworkAccess:
       networkAccess: true
     ResourceRequirement:
