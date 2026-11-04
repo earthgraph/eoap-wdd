@@ -1,7 +1,7 @@
 {
   "processDescription": {
     "processID": "water-dispersion-detector",
-    "version": "0.0.9",
+    "version": "0.0.10",
     "title": "Water Dispersion Detector",
     "description": "Unsupervised water-network leak screening from Sentinel-2 / Landsat NDVI+LST (wetness index), residuals, PCA, DestinE ERA5-Land precip, and network corridor scoring. Slim inputs: start_date, stop_date, bbox, lines (GeoJSON text).",
     "keywords": [
