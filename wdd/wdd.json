@@ -1,9 +1,9 @@
 {
   "processDescription": {
     "processID": "water-dispersion-detector",
-    "version": "0.0.7",
+    "version": "0.0.9",
     "title": "Water Dispersion Detector",
-    "description": "Unsupervised water-network leak screening from Sentinel-2 / Landsat NDVI+LST (wetness index), residuals, PCA, DestinE ERA5-Land precip, and network corridor scoring. Slim GDA surface (0.0.7): start_date, stop_date, bbox, lines; other knobs in params.yaml.",
+    "description": "Unsupervised water-network leak screening from Sentinel-2 / Landsat NDVI+LST (wetness index), residuals, PCA, DestinE ERA5-Land precip, and network corridor scoring. Slim inputs: start_date, stop_date, bbox, lines (GeoJSON text).",
     "keywords": [
       "water",
       "leak",
@@ -31,7 +31,7 @@
     "inputs": {
       "start_date": {
         "title": "Optical series start",
-        "description": "Start of Sentinel/Landsat STAC window (YYYY-MM-DD). Maps to recovery.start_date only \u2014 not the ERA5 year window.",
+        "description": "Start of Sentinel/Landsat STAC window (YYYY-MM-DD). Does not set the ERA5 year window.",
         "minOccurs": 1,
         "maxOccurs": 1,
         "schema": {
@@ -41,7 +41,7 @@
       },
       "stop_date": {
         "title": "Optical series stop",
-        "description": "End of Sentinel/Landsat STAC window (YYYY-MM-DD). Maps to recovery.stop_date only.",
+        "description": "End of Sentinel/Landsat STAC window (YYYY-MM-DD).",
         "minOccurs": 1,
         "maxOccurs": 1,
         "schema": {
@@ -51,7 +51,7 @@
       },
       "bbox": {
         "title": "AOI bbox",
-        "description": "WGS84 envelope as W,S,E,N (comma-separated). Converted to a rectangle ROI polygon for STAC/ERA5/line clip.",
+        "description": "WGS84 envelope as W,S,E,N (comma-separated). Converted to a rectangle ROI polygon.",
         "minOccurs": 1,
         "maxOccurs": 1,
         "schema": {
@@ -61,7 +61,7 @@
       },
       "lines": {
         "title": "Network lines GeoJSON",
-        "description": "Utility LineString/MultiLineString (or FeatureCollection) as a GeoJSON string. Maps to paths.network_lines; network_mode=lines. buffer_m stays in params.yaml.",
+        "description": "Inline GeoJSON text: FeatureCollection, LineString, or MultiLineString (WGS84). Platform contract is a string, not a file path.",
         "minOccurs": 1,
         "maxOccurs": 1,
         "schema": {
@@ -72,28 +72,28 @@
     "outputs": {
       "segments": {
         "title": "Segment scores",
-        "description": "Network tracts with leak scores (GeoPackage path / reference).",
+        "description": "Network tracts with leak scores (GeoPackage). Note: from 0.0.8 the practical delivery is also a zip + optional S3; output condensation planned for 0.0.11.",
         "schema": {
           "type": "string"
         }
       },
       "fused_score": {
         "title": "Fused score raster",
-        "description": "Pixel fused score GeoTIFF path / reference.",
+        "description": "Pixel fused score GeoTIFF.",
         "schema": {
           "type": "string"
         }
       },
       "figures_dir": {
         "title": "Diagnostic figures directory",
-        "description": "PNG plots plus companion CSVs when plots.save_csv is true.",
+        "description": "PNG plots plus companion CSVs when enabled.",
         "schema": {
           "type": "string"
         }
       },
       "resolved_params": {
         "title": "Resolved params dump",
-        "description": "YAML snapshot of effective parameters for the job.",
+        "description": "YAML snapshot of effective parameters for the job (audit).",
         "schema": {
           "type": "string"
         }

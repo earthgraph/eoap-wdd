@@ -1,23 +1,22 @@
 #!/usr/bin/env cwl-runner
-# Water Dispersion Detector — APEx / EOAP application package (0.0.7)
+# Water Dispersion Detector — APEx / EOAP application package (0.0.9)
 #
 # Slim GDA surface: start_date, stop_date, bbox (W,S,E,N), lines (GeoJSON string).
-# Other knobs live in config/params.yaml.
+# Other knobs live in config/params.yaml (not CWL inputs).
 #
-# Runtime note: GDA KVM path = native Python on the guest (do NOT nest Docker in KVM).
-# EOAP/CWL workers use DockerRequirement — publish dockerPull to docker.io/ghcr.io
-# (runtime image is enough; science code need not be baked in). Local sandbox may
-# keep wdd-sandbox:<ver>; rewrite at sync with WDD_PUBLIC_IMAGE=…
+# Runtime: bake-in image on preg.earthgraph.eu (linux/amd64). GDA KVM and EOAP
+# workers both dockerPull this image (code + notebooks inside). Keep registry
+# pulls anonymous for workers; operators may docker login for manual smoke.
 #
 # Publish CWL+JSON via eoap-publish/ (nested git) to an allowlisted host
-# (raw.githubusercontent.com / git.services.meeo.it), layout like virgil-ops/eoap.
-# Pin executionUnit.href to commit SHA — not floating main.
+# (raw.githubusercontent.com). Pin executionUnit.href to commit SHA — not
+# floating main. Full package tighten + output condensation → 0.0.11.
 #
-# Secrets (EDH_API_KEY): runner / VM env injection — not CWL inputs.
+# Secrets (EDH_API_KEY, S3_*): runner / VM env injection — not CWL inputs.
 cwlVersion: v1.2
 $namespaces:
   s: https://schema.org/
-s:softwareVersion: 0.0.7
+s:softwareVersion: 0.0.9
 
 $graph:
 - class: Workflow
@@ -25,14 +24,16 @@ $graph:
   label: Water Dispersion Detector
   doc: |
     Unsupervised leak screening along a water network corridor.
-    Exposed inputs: optical start/stop, AOI bbox, network lines GeoJSON.
+    Exposed inputs: optical start/stop, AOI bbox, network lines GeoJSON text.
   inputs:
     start_date:
       type: string
       label: Optical series start YYYY-MM-DD
+      doc: Sentinel/Landsat STAC window start (not the ERA5 year window).
     stop_date:
       type: string
       label: Optical series stop YYYY-MM-DD
+      doc: Sentinel/Landsat STAC window stop.
     bbox:
       type: string
       label: AOI bbox W,S,E,N
@@ -40,7 +41,9 @@ $graph:
     lines:
       type: string
       label: Network lines GeoJSON
-      doc: LineString / MultiLineString (or FeatureCollection) as JSON string.
+      doc: |
+        Inline GeoJSON text (FeatureCollection / LineString / MultiLineString).
+        Platform contract = string, not a host file path.
   outputs:
     segments:
       type: File
@@ -75,11 +78,13 @@ $graph:
 - class: CommandLineTool
   id: wdd-cl
   label: WDD processor
-  doc: Invokes service/process.py --gda-execute (ProcessorAPI-style bridge).
+  doc: |
+    Invokes service/process.py --gda-execute. Practical delivery from 0.0.8+ is
+    also zip + optional S3 (s3_path / presigned_url on stdout); CWL File globs
+    below remain until 0.0.11 output condensation.
   requirements:
     DockerRequirement:
-      # Bake-in publish image (linux/amd64) on static private registry.
-      dockerPull: preg.earthgraph.eu/wdd:0.0.7
+      dockerPull: preg.earthgraph.eu/wdd:0.0.9
     NetworkAccess:
       networkAccess: true
     ResourceRequirement:
