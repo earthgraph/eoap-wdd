@@ -20,7 +20,7 @@ Files per package: `<name>/<name>.cwl` + `<name>/<name>.json`.
 
 1. Prefer a **pinned** raw CWL URL (commit SHA or tag), not floating `main`:
    ```text
-   https://raw.githubusercontent.com/earthgraph/eoap/<SHA>/wdd/wdd.cwl
+   https://raw.githubusercontent.com/earthgraph/eoap-wdd/<SHA>/wdd/wdd.cwl
    ```
 2. Set that URL as `executionUnit.href` in the package JSON (media type
    `application/cwl+yaml`).
