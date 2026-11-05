@@ -1,9 +1,9 @@
 {
   "processDescription": {
     "processID": "water-dispersion-detector",
-    "version": "0.0.10",
+    "version": "0.0.11",
     "title": "Water Dispersion Detector",
-    "description": "Unsupervised water-network leak screening from Sentinel-2 / Landsat NDVI+LST (wetness index), residuals, PCA, DestinE ERA5-Land precip, and network corridor scoring. Slim inputs: start_date, stop_date, bbox, lines (GeoJSON text).",
+    "description": "Unsupervised water-network leak screening from Sentinel-2 / Landsat NDVI+LST (wetness index), residuals, PCA, DestinE ERA5-Land precip, and network corridor scoring. Slim inputs: start_date, stop_date, bbox, lines (GeoJSON text). Result: package status plus optional S3 path / presigned URL (science products in the zip).",
     "keywords": [
       "water",
       "leak",
@@ -31,7 +31,7 @@
     "inputs": {
       "start_date": {
         "title": "Optical series start",
-        "description": "Start of Sentinel/Landsat STAC window (YYYY-MM-DD). Does not set the ERA5 year window.",
+        "description": "Start of Sentinel/Landsat STAC window (YYYY-MM-DD).",
         "minOccurs": 1,
         "maxOccurs": 1,
         "schema": {
@@ -51,17 +51,16 @@
       },
       "bbox": {
         "title": "AOI bbox",
-        "description": "WGS84 envelope as W,S,E,N (comma-separated). Converted to a rectangle ROI polygon.",
+        "description": "WGS84 envelope as W,S,E,N (comma-separated).",
         "minOccurs": 1,
         "maxOccurs": 1,
         "schema": {
-          "type": "string",
-          "pattern": "^-?[0-9]+(\\.[0-9]+)?,-?[0-9]+(\\.[0-9]+)?,-?[0-9]+(\\.[0-9]+)?,-?[0-9]+(\\.[0-9]+)?$"
+          "type": "string"
         }
       },
       "lines": {
         "title": "Network lines GeoJSON",
-        "description": "Inline GeoJSON text: FeatureCollection, LineString, or MultiLineString (WGS84). Platform contract is a string, not a file path.",
+        "description": "Inline GeoJSON text: FeatureCollection, LineString, or MultiLineString (WGS84).",
         "minOccurs": 1,
         "maxOccurs": 1,
         "schema": {
@@ -70,39 +69,34 @@
       }
     },
     "outputs": {
-      "segments": {
-        "title": "Segment scores",
-        "description": "Network tracts with leak scores (GeoPackage). Note: from 0.0.8 the practical delivery is also a zip + optional S3; output condensation planned for 0.0.11.",
+      "result": {
+        "title": "Package result",
+        "description": "Job status plus optional s3_path and presigned_url for the output zip. Science products (gpkg, rasters, figures) are inside the zip.",
         "schema": {
-          "type": "string"
-        }
-      },
-      "fused_score": {
-        "title": "Fused score raster",
-        "description": "Pixel fused score GeoTIFF.",
-        "schema": {
-          "type": "string"
-        }
-      },
-      "figures_dir": {
-        "title": "Diagnostic figures directory",
-        "description": "PNG plots plus companion CSVs when enabled.",
-        "schema": {
-          "type": "string"
-        }
-      },
-      "resolved_params": {
-        "title": "Resolved params dump",
-        "description": "YAML snapshot of effective parameters for the job (audit).",
-        "schema": {
-          "type": "string"
-        }
-      },
-      "run_manifest": {
-        "title": "Run manifest",
-        "description": "Decodable run_id payload + audit fields for this execution.",
-        "schema": {
-          "type": "string"
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string"
+            },
+            "exit_status": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "run_id": {
+              "type": "string"
+            },
+            "s3_path": {
+              "type": "string"
+            },
+            "presigned_url": {
+              "type": "string"
+            },
+            "s3_upload": {
+              "type": "string"
+            }
+          }
         }
       }
     },
@@ -110,7 +104,7 @@
       "async-execute"
     ],
     "outputTransmission": [
-      "reference"
+      "value"
     ],
     "owner": "EarthGraph"
   },

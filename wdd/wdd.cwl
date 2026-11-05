@@ -1,5 +1,5 @@
 #!/usr/bin/env cwl-runner
-# Water Dispersion Detector — APEx / EOAP application package (0.0.10)
+# Water Dispersion Detector — APEx / EOAP application package (0.0.11)
 #
 # Slim GDA surface: start_date, stop_date, bbox (W,S,E,N), lines (GeoJSON string).
 # Other knobs live in config/params.yaml (not CWL inputs).
@@ -10,13 +10,16 @@
 #
 # Publish CWL+JSON via eoap-publish/ (nested git) to an allowlisted host
 # (raw.githubusercontent.com). Pin executionUnit.href to commit SHA — not
-# floating main. Full package tighten + output condensation → 0.0.11.
+# floating main.
+#
+# Outputs (0.0.11): single result File = wdd_gda_result.json (S3 path / presign
+# + status). Science products remain inside the uploaded zip.
 #
 # Secrets (EDH_API_KEY, S3_*): runner / VM env injection — not CWL inputs.
 cwlVersion: v1.2
 $namespaces:
   s: https://schema.org/
-s:softwareVersion: 0.0.10
+s:softwareVersion: 0.0.11
 
 $graph:
 - class: Workflow
@@ -25,6 +28,7 @@ $graph:
   doc: |
     Unsupervised leak screening along a water network corridor.
     Exposed inputs: optical start/stop, AOI bbox, network lines GeoJSON text.
+    Single result: package status + optional s3_path / presigned_url.
   inputs:
     start_date:
       type: string
@@ -45,21 +49,9 @@ $graph:
         Inline GeoJSON text (FeatureCollection / LineString / MultiLineString).
         Platform contract = string, not a host file path.
   outputs:
-    segments:
+    result:
       type: File
-      outputSource: node_wdd/segments
-    fused_score:
-      type: File
-      outputSource: node_wdd/fused_score
-    figures_dir:
-      type: Directory
-      outputSource: node_wdd/figures_dir
-    resolved_params:
-      type: File
-      outputSource: node_wdd/resolved_params
-    run_manifest:
-      type: File
-      outputSource: node_wdd/run_manifest
+      outputSource: node_wdd/result
   steps:
     node_wdd:
       run: "#wdd-cl"
@@ -69,22 +61,18 @@ $graph:
         bbox: bbox
         lines: lines
       out:
-      - segments
-      - fused_score
-      - figures_dir
-      - resolved_params
-      - run_manifest
+      - result
 
 - class: CommandLineTool
   id: wdd-cl
   label: WDD processor
   doc: |
-    Invokes service/process.py --gda-execute. Practical delivery from 0.0.8+ is
-    also zip + optional S3 (s3_path / presigned_url on stdout); CWL File globs
-    below remain until 0.0.11 output condensation.
+    Invokes service/process.py --gda-execute. Writes wdd_gda_result.json
+    (condensed package JSON: s3_path / presigned_url / status). Pattern family:
+    flood-risk / eoap quickwin (single staged result).
   requirements:
     DockerRequirement:
-      dockerPull: preg.earthgraph.eu/wdd:0.0.10
+      dockerPull: preg.earthgraph.eu/wdd:0.0.11
     NetworkAccess:
       networkAccess: true
     ResourceRequirement:
@@ -113,23 +101,7 @@ $graph:
       inputBinding:
         prefix: --lines
   outputs:
-    segments:
+    result:
       type: File
       outputBinding:
-        glob: "**/output_leak_detection/*.gpkg"
-    fused_score:
-      type: File
-      outputBinding:
-        glob: "**/output_leak_detection/fused_score.tif"
-    figures_dir:
-      type: Directory
-      outputBinding:
-        glob: "**/output_leak_detection/figures"
-    resolved_params:
-      type: File
-      outputBinding:
-        glob: "**/run_params_resolved.yaml"
-    run_manifest:
-      type: File
-      outputBinding:
-        glob: "**/run_manifest.yaml"
+        glob: wdd_gda_result.json
