@@ -1,88 +1,72 @@
 #!/usr/bin/env cwl-runner
-# Water Dispersion Detector — APEx / EOAP application package (0.0.11)
+# Water Dispersion Detector — EOAP split package (0.0.13)
 #
-# Slim GDA surface: start_date, stop_date, bbox (W,S,E,N), lines (GeoJSON string).
-# Other knobs live in config/params.yaml (not CWL inputs).
-#
-# Runtime: bake-in image on preg.earthgraph.eu (linux/amd64). GDA KVM and EOAP
-# workers both dockerPull this image (code + notebooks inside). Keep registry
-# pulls anonymous for workers; operators may docker login for manual smoke.
-#
-# Publish CWL+JSON via eoap-publish/ (nested git) to an allowlisted host
-# (raw.githubusercontent.com). Pin executionUnit.href to commit SHA — not
-# floating main.
-#
-# Outputs (0.0.11): single result File = wdd_gda_result.json (S3 path / presign
-# + status). Science products remain inside the uploaded zip.
-#
-# Secrets (EDH_API_KEY, S3_*): runner / VM env injection — not CWL inputs.
+# Stage-in (01+05b) → process (02–06 + zip/summary/manifest) → stage-out (interim
+# public cocoa image). # Image content: same bake, different entrypoints (wdd-stage-in / wdd-process).
+# Stage-out dockerPull is INTERIM — confirm vs dph-stac-stage-out before deploy.
 cwlVersion: v1.2
 $namespaces:
   s: https://schema.org/
-s:softwareVersion: 0.0.11
+s:softwareVersion: 0.0.13
 
 $graph:
 - class: Workflow
   id: water-dispersion-detector
-  label: Water Dispersion Detector
+  label: Water Dispersion Detector (stage-in / process / stage-out)
   doc: |
-    Unsupervised leak screening along a water network corridor.
-    Exposed inputs: optical start/stop, AOI bbox, network lines GeoJSON text.
-    Single result: package status + optional s3_path / presigned_url.
+    Split EOAP workflow. Stage-in fetches optical + ERA; process runs WI/leak
+    and writes summary.json + stageout-manifest.json + zip; stage-out builds
+    STAC catalog (interim cocoa image — platform owns persistence).
   inputs:
     start_date:
       type: string
       label: Optical series start YYYY-MM-DD
-      doc: Sentinel/Landsat STAC window start (not the ERA5 year window).
     stop_date:
       type: string
       label: Optical series stop YYYY-MM-DD
-      doc: Sentinel/Landsat STAC window stop.
     bbox:
       type: string
       label: AOI bbox W,S,E,N
-      doc: WGS84 envelope; converted to ROI rectangle polygon.
     lines:
       type: string
       label: Network lines GeoJSON
-      doc: |
-        Inline GeoJSON text (FeatureCollection / LineString / MultiLineString).
-        Platform contract = string, not a host file path.
   outputs:
-    result:
-      type: File
-      outputSource: node_wdd/result
+    catalog_uri:
+      type: string
+      outputSource: stage_out/catalog_uri
   steps:
-    node_wdd:
-      run: "#wdd-cl"
+    stage_in:
+      run: "#stage-in"
       in:
         start_date: start_date
         stop_date: stop_date
         bbox: bbox
         lines: lines
-      out:
-      - result
+      out: [staged_dir]
+    process:
+      run: "#process"
+      in:
+        staged_dir: stage_in/staged_dir
+      out: [results_dir]
+    stage_out:
+      run: "#stage-out"
+      in:
+        results_dir: process/results_dir
+        bbox: bbox
+      out: [catalog_uri]
 
 - class: CommandLineTool
-  id: wdd-cl
-  label: WDD processor
-  doc: |
-    Invokes service/process.py --gda-execute. Writes wdd_gda_result.json
-    (condensed package JSON: s3_path / presigned_url / status). Pattern family:
-    flood-risk / eoap quickwin (single staged result).
+  id: stage-in
+  label: WDD stage-in (01 + 05b)
   requirements:
     DockerRequirement:
-      dockerPull: preg.earthgraph.eu/wdd:0.0.11
+      dockerPull: preg.earthgraph.eu/wdd-stage-in:0.0.13
     NetworkAccess:
       networkAccess: true
     ResourceRequirement:
       coresMin: 2
       ramMin: 4096
-  baseCommand:
-  - python
-  - service/process.py
-  arguments:
-  - --gda-execute
+  baseCommand: [python, service/stage_in.py]
   inputs:
     start_date:
       type: string
@@ -100,8 +84,101 @@ $graph:
       type: string
       inputBinding:
         prefix: --lines
+    outdir:
+      type: string
+      default: staged
+      inputBinding:
+        prefix: --outdir
   outputs:
-    result:
-      type: File
+    staged_dir:
+      type: Directory
       outputBinding:
-        glob: wdd_gda_result.json
+        glob: staged
+
+- class: CommandLineTool
+  id: process
+  label: WDD process (02–06 + package)
+  requirements:
+    DockerRequirement:
+      dockerPull: preg.earthgraph.eu/wdd-process:0.0.13
+    NetworkAccess:
+      networkAccess: false
+    ResourceRequirement:
+      coresMin: 2
+      ramMin: 8192
+    EnvVarRequirement:
+      envDef:
+        WDD_SKIP_S3: "1"
+  baseCommand: [python, service/process_eoap.py]
+  inputs:
+    staged_dir:
+      type: Directory
+      inputBinding:
+        prefix: --staged-dir
+    outdir:
+      type: string
+      default: results
+      inputBinding:
+        prefix: --outdir
+  outputs:
+    results_dir:
+      type: Directory
+      outputBinding:
+        glob: results
+
+- class: CommandLineTool
+  id: stage-out
+  label: STAC stage-out (INTERIM cocoa public image)
+  doc: |
+    Interim pin of cocoa-terrain-stage-out for cwltool --validate only.
+    Confirm reusable dph-stac-stage-out (or equivalent) before platform deploy.
+    Public cocoa stage-out may still expect suitability.tif + summary.json and
+    may attempt S3 — WDD results_dir shape differs; expect to swap this CLT.
+  requirements:
+    InlineJavascriptRequirement: {}
+    DockerRequirement:
+      dockerPull: docker.io/stormbreaker0/cocoa-terrain-stage-out:1.0.0
+    NetworkAccess:
+      networkAccess: true
+    ResourceRequirement:
+      ramMin: 512
+      coresMin: 1
+  baseCommand: [python, /app/stage_out.py]
+  stdout: catalog-uri.txt
+  inputs:
+    results_dir:
+      type: Directory
+      inputBinding:
+        prefix: --results-dir
+    bbox:
+      type: string
+      inputBinding:
+        prefix: --bbox=
+        separate: false
+    max_elev:
+      type: float
+      default: 800
+      inputBinding:
+        prefix: --max-elev
+    max_slope:
+      type: float
+      default: 15
+      inputBinding:
+        prefix: --max-slope
+    res:
+      type: float
+      default: 0.000833
+      inputBinding:
+        prefix: --res
+    outdir:
+      type: string
+      default: stage-out
+      inputBinding:
+        prefix: --outdir
+  outputs:
+    catalog_uri:
+      type: string
+      outputBinding:
+        glob: catalog-uri.txt
+        loadContents: true
+        outputEval: $(self[0].contents.trim())

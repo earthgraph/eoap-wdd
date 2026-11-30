@@ -1,9 +1,9 @@
 {
   "processDescription": {
     "processID": "water-dispersion-detector",
-    "version": "0.0.11",
+    "version": "0.0.13",
     "title": "Water Dispersion Detector",
-    "description": "Unsupervised water-network leak screening from Sentinel-2 / Landsat NDVI+LST (wetness index), residuals, PCA, DestinE ERA5-Land precip, and network corridor scoring. Slim inputs: start_date, stop_date, bbox, lines (GeoJSON text). Result: package status plus optional S3 path / presigned URL (science products in the zip).",
+    "description": "Unsupervised water-network leak screening (Sentinel-2 / Landsat NDVI+LST, DestinE ERA5-Land, corridor scoring). EOAP split: stage-in (01+05b) \u2192 process (02\u201306 + zip/summary/manifest) \u2192 STAC stage-out. Slim inputs: start_date, stop_date, bbox, lines. Result: catalog URI after stage-out (platform persists assets); science products in the zip declared by stageout-manifest.json.",
     "keywords": [
       "water",
       "leak",
@@ -12,7 +12,8 @@
       "Sentinel-2",
       "Landsat",
       "ERA5",
-      "DestinE"
+      "DestinE",
+      "EOAP"
     ],
     "metadata": [
       {
@@ -69,34 +70,11 @@
       }
     },
     "outputs": {
-      "result": {
-        "title": "Package result",
-        "description": "Job status plus optional s3_path and presigned_url for the output zip. Science products (gpkg, rasters, figures) are inside the zip.",
+      "catalog_uri": {
+        "title": "STAC catalog URI",
+        "description": "URI of the published STAC Catalog after stage-out (platform persistence). Process stage also writes local summary.json, stageout-manifest.json, and science zip.",
         "schema": {
-          "type": "object",
-          "properties": {
-            "message": {
-              "type": "string"
-            },
-            "exit_status": {
-              "type": "string"
-            },
-            "version": {
-              "type": "string"
-            },
-            "run_id": {
-              "type": "string"
-            },
-            "s3_path": {
-              "type": "string"
-            },
-            "presigned_url": {
-              "type": "string"
-            },
-            "s3_upload": {
-              "type": "string"
-            }
-          }
+          "type": "string"
         }
       }
     },
