@@ -1,9 +1,9 @@
 #!/usr/bin/env cwl-runner
 # Water Dispersion Detector — EOAP split package (0.0.13)
 #
-# Stage-in (01+05b) → process (02–06 + zip/summary/manifest) → stage-out (interim
-# public cocoa image). # Image content: same bake, different entrypoints (wdd-stage-in / wdd-process).
-# Stage-out dockerPull is INTERIM — confirm vs dph-stac-stage-out before deploy.
+# Stage-in (01+05b) → process (02–06 + zip/summary/manifest) → stage-out (local
+# STAC from stageout-manifest.json). Same bake; three CMDs (stage-in/process/stage-out).
+# Stage-out: WDD thin fallback until reusable dph-stac-stage-out is pinned.
 cwlVersion: v1.2
 $namespaces:
   s: https://schema.org/
@@ -16,7 +16,7 @@ $graph:
   doc: |
     Split EOAP workflow. Stage-in fetches optical + ERA; process runs WI/leak
     and writes summary.json + stageout-manifest.json + zip; stage-out builds
-    STAC catalog (interim cocoa image — platform owns persistence).
+    a local STAC catalog (no S3 — platform owns persistence).
   inputs:
     start_date:
       type: string
@@ -52,7 +52,6 @@ $graph:
       run: "#stage-out"
       in:
         results_dir: process/results_dir
-        bbox: bbox
       out: [catalog_uri]
 
 - class: CommandLineTool
@@ -128,48 +127,27 @@ $graph:
 
 - class: CommandLineTool
   id: stage-out
-  label: STAC stage-out (INTERIM cocoa public image)
+  label: STAC stage-out (WDD thin local catalog)
   doc: |
-    Interim pin of cocoa-terrain-stage-out for cwltool --validate only.
-    Confirm reusable dph-stac-stage-out (or equivalent) before platform deploy.
-    Public cocoa stage-out may still expect suitability.tif + summary.json and
-    may attempt S3 — WDD results_dir shape differs; expect to swap this CLT.
+    Reads stageout-manifest.json from the process Directory, copies assets
+    without renaming, writes a self-contained Catalog/Item. No S3 (platform
+    persists). Replace with reusable dph-stac-stage-out when available.
   requirements:
     InlineJavascriptRequirement: {}
     DockerRequirement:
-      dockerPull: docker.io/stormbreaker0/cocoa-terrain-stage-out:1.0.0
+      dockerPull: preg.earthgraph.eu/wdd-stage-out:0.0.13
     NetworkAccess:
-      networkAccess: true
+      networkAccess: false
     ResourceRequirement:
       ramMin: 512
       coresMin: 1
-  baseCommand: [python, /app/stage_out.py]
+  baseCommand: [python, service/stage_out.py]
   stdout: catalog-uri.txt
   inputs:
     results_dir:
       type: Directory
       inputBinding:
         prefix: --results-dir
-    bbox:
-      type: string
-      inputBinding:
-        prefix: --bbox=
-        separate: false
-    max_elev:
-      type: float
-      default: 800
-      inputBinding:
-        prefix: --max-elev
-    max_slope:
-      type: float
-      default: 15
-      inputBinding:
-        prefix: --max-slope
-    res:
-      type: float
-      default: 0.000833
-      inputBinding:
-        prefix: --res
     outdir:
       type: string
       default: stage-out
