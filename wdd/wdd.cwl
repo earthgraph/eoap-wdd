@@ -1,13 +1,12 @@
 #!/usr/bin/env cwl-runner
-# Water Dispersion Detector — EOAP split package (0.0.13)
+# Water Dispersion Detector — EOAP split package (0.0.14)
 #
-# Stage-in (01+05b) → process (02–06 + zip/summary/manifest) → stage-out (local
-# STAC from stageout-manifest.json). Same bake; three CMDs (stage-in/process/stage-out).
-# Stage-out: WDD thin fallback until reusable dph-stac-stage-out is pinned.
+# Stage-in (01+05b) → process (02–06 + zip/summary/manifest) → shared DPH
+# STAC stage-out. The Catalog Directory is persisted as a DPH job artifact.
 cwlVersion: v1.2
 $namespaces:
   s: https://schema.org/
-s:softwareVersion: 0.0.13
+s:softwareVersion: 0.0.14
 
 $graph:
 - class: Workflow
@@ -15,8 +14,8 @@ $graph:
   label: Water Dispersion Detector (stage-in / process / stage-out)
   doc: |
     Split EOAP workflow. Stage-in fetches optical + ERA; process runs WI/leak
-    and writes summary.json + stageout-manifest.json + zip; stage-out builds
-    a local STAC catalog (no S3 — platform owns persistence).
+    and writes summary.json + stageout-manifest.json + zip; shared stage-out
+    creates the STAC Catalog Directory for DPH persistence.
   inputs:
     start_date:
       type: string
@@ -32,8 +31,8 @@ $graph:
       label: Network lines GeoJSON
   outputs:
     catalog_uri:
-      type: string
-      outputSource: stage_out/catalog_uri
+      type: Directory
+      outputSource: stage_out/catalog_dir
   steps:
     stage_in:
       run: "#stage-in"
@@ -49,22 +48,22 @@ $graph:
         staged_dir: stage_in/staged_dir
       out: [results_dir]
     stage_out:
-      run: "#stage-out"
+      run: "#shared-stac-stage-out"
       in:
-        results_dir: process/results_dir
-      out: [catalog_uri]
+        input_dir: process/results_dir
+      out: [catalog_dir]
 
 - class: CommandLineTool
   id: stage-in
   label: WDD stage-in (01 + 05b)
   requirements:
     DockerRequirement:
-      dockerPull: preg.earthgraph.eu/wdd-stage-in:0.0.13
+      dockerPull: registry.services.meeo.it/gda_app/gda_app_proj_repo/abbs/eoap-wdd:0.0.14-stage-in
     NetworkAccess:
       networkAccess: true
     ResourceRequirement:
-      coresMin: 1
-      ramMin: 1024
+      coresMin: 2
+      ramMin: 4096
   baseCommand: [python, service/stage_in.py]
   inputs:
     start_date:
@@ -99,7 +98,7 @@ $graph:
   label: WDD process (02–06 + package)
   requirements:
     DockerRequirement:
-      dockerPull: preg.earthgraph.eu/wdd-process:0.0.13
+      dockerPull: registry.services.meeo.it/gda_app/gda_app_proj_repo/abbs/eoap-wdd:0.0.14-process
     NetworkAccess:
       networkAccess: false
     ResourceRequirement:
@@ -126,37 +125,32 @@ $graph:
         glob: results
 
 - class: CommandLineTool
-  id: stage-out
-  label: STAC stage-out (WDD thin local catalog)
+  id: shared-stac-stage-out
+  label: Shared DPH STAC stage-out
   doc: |
-    Reads stageout-manifest.json from the process Directory, copies assets
-    without renaming, writes a self-contained Catalog/Item. No S3 (platform
-    persists). Replace with reusable dph-stac-stage-out when available.
+    Reads the shared stageout-manifest.json format, creates a STAC Catalog
+    and Items, and returns a Directory for DPH artifact persistence.
   requirements:
-    InlineJavascriptRequirement: {}
     DockerRequirement:
-      dockerPull: preg.earthgraph.eu/wdd-stage-out:0.0.13
+      dockerPull: docker.io/stormbreaker0/dph-stac-stage-out:1.0.0
     NetworkAccess:
       networkAccess: false
     ResourceRequirement:
       ramMin: 512
       coresMin: 1
-  baseCommand: [python, service/stage_out.py]
-  stdout: catalog-uri.txt
+  baseCommand: [python, /app/stage_out.py]
   inputs:
-    results_dir:
+    input_dir:
       type: Directory
       inputBinding:
-        prefix: --results-dir
-    outdir:
+        prefix: --input-dir
+    output_dir:
       type: string
       default: stage-out
       inputBinding:
-        prefix: --outdir
+        prefix: --output-dir
   outputs:
-    catalog_uri:
-      type: string
+    catalog_dir:
+      type: Directory
       outputBinding:
-        glob: catalog-uri.txt
-        loadContents: true
-        outputEval: $(self[0].contents.trim())
+        glob: stage-out
