@@ -63,8 +63,8 @@ $graph:
     NetworkAccess:
       networkAccess: true
     ResourceRequirement:
-      coresMin: 2
-      ramMin: 4096
+      coresMin: 1
+      ramMin: 1024
   baseCommand: [python, service/stage_in.py]
   inputs:
     start_date:
