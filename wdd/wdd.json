@@ -1,9 +1,9 @@
 {
   "processDescription": {
     "processID": "water-dispersion-detector",
-    "version": "0.0.13",
+    "version": "0.0.14",
     "title": "Water Dispersion Detector",
-    "description": "Unsupervised water-network leak screening (Sentinel-2 / Landsat NDVI+LST, DestinE ERA5-Land, corridor scoring). EOAP split: stage-in (01+05b) \u2192 process (02\u201306 + zip/summary/manifest) \u2192 STAC stage-out. Slim inputs: start_date, stop_date, bbox, lines. Result: catalog URI after stage-out (platform persists assets); science products in the zip declared by stageout-manifest.json.",
+    "description": "Unsupervised water-network leak screening (Sentinel-2 / Landsat NDVI+LST, DestinE ERA5-Land, corridor scoring). EOAP split: stage-in (01+05b) \u2192 process (02\u201306 + zip/summary/manifest) \u2192 shared DPH STAC stage-out. Slim inputs: start_date, stop_date, bbox, lines. DPH persists the STAC Catalog, Items, and declared science assets.",
     "keywords": [
       "water",
       "leak",
@@ -72,9 +72,10 @@
     "outputs": {
       "catalog_uri": {
         "title": "STAC catalog URI",
-        "description": "URI of the published STAC Catalog after stage-out (platform persistence). Process stage also writes local summary.json, stageout-manifest.json, and science zip.",
+        "description": "DPH artifact URL for the STAC Catalog, Items, and declared science assets.",
         "schema": {
-          "type": "string"
+          "type": "string",
+          "format": "uri"
         }
       }
     },
@@ -82,12 +83,12 @@
       "async-execute"
     ],
     "outputTransmission": [
-      "value"
+      "reference"
     ],
     "owner": "EarthGraph"
   },
   "executionUnit": {
     "type": "application/cwl+yaml",
-    "href": "https://raw.githubusercontent.com/earthgraph/eoap-wdd/da42bfa8080c9d6170a205a5a9458c0c6d585f5f/wdd/wdd.cwl"
+    "href": "https://raw.githubusercontent.com/earthgraph/eoap-wdd/v0.0.14/wdd/wdd.cwl"
   }
 }
